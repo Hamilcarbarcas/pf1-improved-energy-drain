@@ -20,6 +20,10 @@
 import { MODULE_ID, resolveActor } from "./common.mjs";
 import { mutate } from "./energy-drain.mjs";
 import { readInstances } from "./instances.mjs";
+import { saveTagRollOptions } from "../common/sheet/save-against.mjs";
+
+/** Save Against for every save this module asks for. */
+const DRAIN_TAGS = ["energyDrain"];
 
 const ROLL_REQUESTS_ID = "pf1-roll-requests";
 
@@ -82,6 +86,7 @@ async function requestViaRollRequests(actor, inst, token, key) {
     await game.pf1RollRequests.createRequest({
       type: "save",
       key: "fort",
+      tags: DRAIN_TAGS,
       dc: inst.dc,
       mode: "targeted",
       showDC: true,
@@ -153,7 +158,7 @@ async function onSaveButtonClick(event) {
   for (let i = 0; i < count; i++) {
     let msg;
     try {
-      msg = await actor.rollSavingThrow("fort", { dc, skipDialog });
+      msg = await actor.rollSavingThrow("fort", { dc, skipDialog, ...saveTagRollOptions("fort", DRAIN_TAGS) });
     } catch (err) {
       console.error(`${MODULE_ID} | Fort save failed to roll`, err);
     }
@@ -227,6 +232,7 @@ export async function promptHouseRuleSave(actor) {
     await game.pf1RollRequests.createRequest({
       type: "save",
       key: "fort",
+      tags: DRAIN_TAGS,
       dc,
       mode: "targeted",
       showDC: true,
@@ -256,7 +262,7 @@ export async function promptHouseRuleSave(actor) {
   const skipDialog = !actor.hasPlayerOwner;
   let msg;
   try {
-    msg = await actor.rollSavingThrow("fort", { dc, skipDialog });
+    msg = await actor.rollSavingThrow("fort", { dc, skipDialog, ...saveTagRollOptions("fort", DRAIN_TAGS) });
   } catch (err) {
     console.error(`${MODULE_ID} | house-rule Fort save failed to roll`, err);
   }
