@@ -14,7 +14,7 @@
  */
 
 import { isActiveGM } from "./common.mjs";
-import { mutate, useAlternateRules } from "./energy-drain.mjs";
+import { mutate, notifyRest, onRest, useAlternateRules } from "./energy-drain.mjs";
 import { readInstances } from "./instances.mjs";
 import { promptBestowedSave, promptHouseRuleSave } from "./save-card.mjs";
 
@@ -69,33 +69,27 @@ Hooks.once("ready", processAll);
  * House-rule recovery: on a full rest (once per day), roll one Fortitude save to
  * shed a negative level.
  *
- * Detected on the **active GM** from the rest's update context (PF1 stamps
- * `options.pf1.action = "rest"` on the actor and item updates it makes, and the
- * context is broadcast to every client). Handling it GM-side — rather than via
- * the local `pf1ActorRest` hook on the resting client — lets the GM create the
- * roll-request even when a *player* initiated the rest (`createRequest` is
- * GM-only). A rest can touch both the actor and its spell items, so a short
- * debounce keeps it to one save per rest.
+ * Two ways to rest:
+ *   - PF1's own rest (the sheet button, `actor.performRest`). Its hook fires
+ *     only on the resting client, which tells the active GM (notifyRest): the
+ *     GM creates the roll request even when a player rested, since
+ *     `createRequest` is GM-only. A rest that restores no daily uses is a short
+ *     one and owes nothing. PF1 v11 leaves `restoreDailyUses` out of the hook's
+ *     options when the caller did, and then it defaults to true.
+ *   - astora-mod's Rest Manager, which does not go through PF1's rest. Its hook
+ *     fires on every client, so only the active GM acts, once per rester.
  */
-const restDebounce = new Set();
-
-function onRestDetected(actor) {
-  if (!actor || restDebounce.has(actor.id)) return;
-  restDebounce.add(actor.id);
-  setTimeout(() => restDebounce.delete(actor.id), 500);
-  promptHouseRuleSave(actor);
-}
-
-function isFullRest(options) {
-  return options?.pf1?.action === "rest" && !!options.pf1.restOptions?.restoreDailyUses;
-}
-
-Hooks.on("updateActor", (actor, changed, options) => {
-  if (!isActiveGM() || !useAlternateRules()) return;
-  if (isFullRest(options)) onRestDetected(actor);
+onRest((actor) => {
+  if (useAlternateRules()) promptHouseRuleSave(actor);
 });
 
-Hooks.on("updateItem", (item, changed, options) => {
+Hooks.on("pf1ActorRest", (actor, options) => {
+  if (!useAlternateRules() || options?.restoreDailyUses === false) return;
+  notifyRest(actor);
+});
+
+Hooks.on("astoraRestEnded", (rest) => {
   if (!isActiveGM() || !useAlternateRules()) return;
-  if (isFullRest(options)) onRestDetected(item.actor);
+  if (!rest?.resolved || rest.type === "short") return;
+  for (const actor of rest.actors ?? []) promptHouseRuleSave(actor);
 });

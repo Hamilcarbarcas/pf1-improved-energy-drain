@@ -20,6 +20,7 @@ import {
   MODULE_ID,
   canWrite,
   emitToGM,
+  isActiveGM,
   registerSocket,
   resolveActor,
 } from "./common.mjs";
@@ -154,7 +155,29 @@ function dispatch(actor, action, args) {
 function onSocket(payload) {
   const actor = resolveActor(payload.actorUuid);
   if (!actor) return;
+  if (payload.action === "rest") return restHandler?.(actor);
   runMutation(actor, payload.action, payload.args);
+}
+
+/** What the active GM does when an actor takes a full rest; set by lifecycle.mjs. */
+let restHandler = null;
+
+/** @param {(actor: Actor) => void} fn */
+export function onRest(fn) {
+  restHandler = fn;
+}
+
+/**
+ * An actor took a full rest on this client. The save it may owe is created on
+ * the active GM (Roll Requests' createRequest is GM-only), so a player's rest
+ * is sent there.
+ *
+ * @param {Actor} actor
+ */
+export function notifyRest(actor) {
+  if (isActiveGM()) return restHandler?.(actor);
+  if (!game.users.activeGM) return;
+  emitToGM({ action: "rest", actorUuid: actor.uuid });
 }
 
 /* -------------------------------------------- */
