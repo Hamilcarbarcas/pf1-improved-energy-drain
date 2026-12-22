@@ -18,7 +18,7 @@ No spell-slot loss (house rule: not used).
   config. Registration pattern mirrors pf1-temp-hp-manager (`{value, source}`
   array, remove-by-source), but richer per-instance data.
 - **Derived total:** `system.attributes.energyDrain` is recomputed each actor
-  data prep (libWrapper around `ActorPF.prepareDerivedData`) as the sum of
+  data prep (the `pf1.actor.prepareBaseData` hook, no wrap) as the sum of
   instances *active now* at `game.time.worldTime`. The number is therefore
   correct the instant time passes an expiry/save point, before any cleanup
   write. Lifecycle writes only mutate the flag + fire prompts.
@@ -35,16 +35,15 @@ No spell-slot loss (house rule: not used).
 | permanent | amount, name              | fixed; removed only by API / restoration (e.g. Raise Dead) |
 | static    | amount, name, source item | present while the source item isActive; no save/timer; not hand-removable |
 
-Static is configured **on the item**: a small enable + amount control on the
-item's Details tab, appended after the creature-type block
-(`item-creature-type.hbs`, the last base section, shared by buff/class/
-equipment/feat/weapon; race is skipped unless already configured, because its
-creature type sits at the top of the tab). Stored as an item flag, written by the shared kit's
+Static is configured **on the item**: a small enable + amount control at the end
+of the item's Details tab (the `details` part, placed by the shared kit's injector),
+on gear, features, buffs and classes; race is skipped unless already configured,
+because its creature type sits in the middle of the tab. Stored as an item flag, written by the shared kit's
 `bindFields` on change only. The inputs carry no `name`: named fields inside the V1 sheet's form
 were swept into every submit (including submit-on-close), stamping `staticEnabled: false` /
 `staticLevels: 0` onto every item whose Details tab was opened (2026-10-23). The levels apply only
-while `item.isActive` (equipped for equipment, enabled/active for
-features/buffs) — set-but-inactive contributes nothing.
+while the source is active (equipped for gear, implanted for implants, enabled/active for
+features/buffs; never inside a container): set-but-inactive contributes nothing.
 
 ## API (game.modules.get(MODULE_ID).api)
 
@@ -85,8 +84,8 @@ removable.
 
 ## Character-sheet manager
 
-Replaces the negative-levels text input in
-`public/templates/actors/parts/actor-traits.hbs` (form-group.negative-levels).
+Replaces the Negative Levels row in PF1's `character-traits.hbs` (`li.trait.negative-levels`,
+`attributes` part): PF1's row is hidden, ours follows it with the derived total and a button.
 A manager (DialogV2 or injected panel) lists every instance with: name, kind,
 amount, save DC, linked item, time elapsed / remaining. Manual add + remove of
 temporary/bestowed/permanent; static is read-only (managed via its item).
@@ -127,7 +126,7 @@ stays a pure reflection of the derived total.
 ## Status
 
 - **Phase 1 (core) — done:** `common.mjs`, `instances.mjs`, `energy-drain.mjs`.
-  Derive hook (`pf1PrepareBaseActorData`, no libWrapper needed), per-actor write
+  Derive hook (`pf1.actor.prepareBaseData`, no libWrapper needed), per-actor write
   queue (fixes read-modify-write race), GM write funnel, full API. Static gated
   by `sourceActive` (equipped for physical gear, `isActive` for feats/buffs).
 - **Phase 2 (surfaces) — done:**
@@ -156,12 +155,12 @@ stays a pure reflection of the derived total.
     failure → permanent, merged into a same-named permanent instance).
 - **House-rule mode — done:** `saveMode` world setting (`raw` | `houseRule`).
   House rule: no 24h timer, nothing becomes permanent; on a full rest
-  (`pf1ActorRest` + `restoreDailyUses`) roll ONE Fort save at the lowest bestowed
-  DC, success sheds one level from that source. Detected on the active GM from
-  the rest's broadcast update context (`options.pf1.action === "rest"`, on
-  actor or item updates, debounced) so the GM issues the roll-request even for
-  player-initiated rests; falls back to a direct roll only if roll-requests is
-  absent.
+  (`pf1.rest` + `restoreDailyUses`, or a long / bed rest in astora-mod's Rest
+  Manager via `astoraRestEnded`) roll ONE Fort save at the lowest bestowed
+  DC, success sheds one level from that source. PF1's hook fires on the resting
+  client, which tells the active GM over the socket, so the GM issues the
+  roll-request even for player-initiated rests; falls back to a direct roll
+  only if roll-requests is absent.
 - **Phase 4 (death) — done:** `death.mjs` — active GM applies `dead` +
   posts notice when derived total ≥ `system.attributes.hd.total` (once, on
   crossing). No auto-revive.
@@ -171,7 +170,7 @@ stays a pure reflection of the derived total.
 
 ## Phases
 
-1. Core: instance model, derived-total libWrapper, API, active-GM socket funnel.
+1. Core: instance model, derived-total hook, API, active-GM socket funnel.
 2. Application surfaces: enricher, sheet manager (add/remove), static via items.
 3. Lifecycle: temporary expiry, bestowed 24h Fort save (2-tier), permanent
    conversion.

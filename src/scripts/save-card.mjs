@@ -156,13 +156,14 @@ async function onSaveButtonClick(event) {
 
   const results = [];
   for (let i = 0; i < count; i++) {
-    let msg;
+    let result;
     try {
-      msg = await actor.rollSavingThrow("fort", { dc, skipDialog, ...saveTagRollOptions("fort", DRAIN_TAGS) });
+      result = await actor.system.rollSave("fort", { dc, skipDialog, ...saveTagRollOptions("fort", DRAIN_TAGS) });
     } catch (err) {
       console.error(`${MODULE_ID} | Fort save failed to roll`, err);
     }
-    const roll = msg?.rolls?.[0];
+    // PF1 v12 returns { roll, message }, or nothing when cancelled.
+    const roll = result?.roll;
     if (!roll) break; // cancelled — stop rolling further levels
     results.push(roll.isSuccess ?? roll.total >= dc);
   }
@@ -260,13 +261,13 @@ export async function promptHouseRuleSave(actor) {
   }
 
   const skipDialog = !actor.hasPlayerOwner;
-  let msg;
+  let result;
   try {
-    msg = await actor.rollSavingThrow("fort", { dc, skipDialog, ...saveTagRollOptions("fort", DRAIN_TAGS) });
+    result = await actor.system.rollSave("fort", { dc, skipDialog, ...saveTagRollOptions("fort", DRAIN_TAGS) });
   } catch (err) {
     console.error(`${MODULE_ID} | house-rule Fort save failed to roll`, err);
   }
-  const roll = msg?.rolls?.[0];
+  const roll = result?.roll;
   if (!roll) return;
   applyHouseResult(actor, inst, roll.isSuccess ?? roll.total >= dc);
 }

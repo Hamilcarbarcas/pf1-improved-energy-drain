@@ -160,8 +160,9 @@
   color: #8b1a1a;
 }
 
-/* Actor-sheet Negative Levels field — reuses the sheet's trait-row layout. */
-.negative-levels a.ied-open-manager {
+/* Actor-sheet Negative Levels row: PF1's own trait-row layout, so only the link
+   needs a pointer. */
+.ied-negative-levels a.ied-open-manager {
   cursor: pointer;
 }
 

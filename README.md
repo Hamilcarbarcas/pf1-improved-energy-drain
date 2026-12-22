@@ -69,7 +69,7 @@ How bestowed levels recover depends on the **Alternate energy drain rules** worl
 - **Off** *(default, rules-as-written)* — 24 hours after a bestowal, the creature rolls **one Fortitude save per level**. Each success removes a level; each failure makes it permanent.
 - **On** — bestowed levels **never** become permanent, and there is no 24-hour timer. Instead, on each **full rest** (once per day) the creature makes **one** Fortitude save against the **lowest** DC among its negative levels; success sheds a single level from that source.
 
-When [PF1 Roll Requests](https://github.com/) is installed, the save is posted as a targeted roll-request card the affected player rolls themselves; otherwise the module posts its own self-contained Fortitude-save button card. Under the house rule, the GM issues the request even when a player initiates the rest.
+When [PF1 Roll Requests](https://github.com/) is installed, the save is posted as a targeted roll-request card the affected player rolls themselves; otherwise the module posts its own self-contained Fortitude-save button card. Under the house rule, the GM issues the request even when a player initiates the rest. A full rest is one from the sheet that restores daily uses, or a long or bed rest in astora-mod's Rest Manager.
 
 ## Death
 

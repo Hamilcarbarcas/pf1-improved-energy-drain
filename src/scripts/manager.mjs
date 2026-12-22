@@ -4,8 +4,7 @@
  * An ApplicationV2 that lists every negative-level instance on an actor
  * (stored + static) with live timing, offers per-row removal, bulk removal
  * (all temporary / N permanent), and a manual add form. Opened from the
- * actor sheet, which has its Negative Levels field replaced by a total +
- * a button.
+ * actor sheet, whose Negative Levels row is replaced by a total + a button.
  *
  * Static rows are read-only (managed on their item). The window re-renders
  * whenever the actor or its items change, so time-based and external updates
@@ -14,6 +13,7 @@
 
 import { MODULE_ID, formatDuration, parseDuration } from "./common.mjs";
 import { api } from "./energy-drain.mjs";
+import { registerSheetSection } from "../common/sheet/inject.mjs";
 import { deriveTotal, listAll } from "./instances.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -60,7 +60,7 @@ export class NegativeLevelManager extends HandlebarsApplicationMixin(Application
     const existing = foundry.applications.instances.get(id);
     if (existing) return existing.bringToFront(), existing;
     const app = new NegativeLevelManager(actor, { id });
-    app.render(true);
+    app.render({ force: true });
     return app;
   }
 
@@ -312,31 +312,51 @@ async function promptAddInstance() {
 }
 
 /* -------------------------------------------- */
-/*  Actor-sheet field replacement                                             */
+/*  Actor-sheet Negative Levels row                                           */
 /* -------------------------------------------- */
 
-function onRenderActorSheet(app, html) {
-  const actor = app.actor ?? app.document;
-  if (!actor) return;
-  const $html = html instanceof jQuery ? html : $(html);
-  const group = $html.find(".form-group.negative-levels");
-  if (!group.length) return;
-
-  const total = deriveTotal(actor);
-  // Mirror the sibling trait rows (senses, resistances): a flex-growing
-  // traits-list holding the value, then a right-justified edit button.
-  const replacement = $(`
-    <ul class="traits-list tag-list ied-neg-list"><li class="tag">${total}</li></ul>
-    <a class="ied-open-manager trait-selector" data-tooltip="${game.i18n.localize("IED.Tooltip.Manage")}"><i class="fa-solid fa-list-ul fa-fw" inert></i></a>
-  `);
-  const input = group.find('input[name="system.attributes.energyDrain"]');
-  if (input.length) input.replaceWith(replacement);
-  else group.append(replacement);
-
-  group.find("a.ied-open-manager").on("click", (ev) => {
-    ev.preventDefault();
-    NegativeLevelManager.open(actor);
-  });
-}
-
-Hooks.on("renderActorSheetPF", onRenderActorSheet);
+/**
+ * Our row goes right after PF1's own Negative Levels row, which is hidden, not
+ * removed: its input stays in the sheet's form. PF1's input shows the stored
+ * number, which this module does not use; ours shows the derived total. The
+ * button opens a window and edits no sheet field, so it works in Play mode too.
+ */
+registerSheetSection({
+  id: `${MODULE_ID}.negative-levels`,
+  host: "actor",
+  part: "attributes",
+  anchor: ".trait.negative-levels",
+  position: "afterend",
+  required: true,
+  play: "interactive",
+  render: (app) => {
+    const total = deriveTotal(app.document);
+    const label = game.i18n.localize("PF1.NegativeLevels");
+    const tooltip = game.i18n.localize("IED.Tooltip.Manage");
+    return `
+      <li class="trait ied-negative-levels${total ? "" : " inactive"}" data-tooltip-extended="negativeLevels">
+        <label>${label}</label>
+        <div class="trait-fields">
+          <ul class="traits-list tag-list ied-neg-list"><li class="tag">${total}</li></ul>
+        </div>
+        <div class="controls">
+          <a class="trait-control ied-open-manager" role="button" data-tooltip="${tooltip}">
+            <i class="fa-solid fa-list-ul fa-fw" inert></i>
+          </a>
+        </div>
+      </li>`;
+  },
+  activate: (app, row, { signal }) => {
+    const own = row.previousElementSibling;
+    if (own?.matches(".trait.negative-levels")) own.style.display = "none";
+    row.querySelector("a.ied-open-manager")?.addEventListener(
+      "click",
+      (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        NegativeLevelManager.open(app.document);
+      },
+      { signal }
+    );
+  },
+});

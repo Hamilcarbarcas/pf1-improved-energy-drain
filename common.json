@@ -4,6 +4,7 @@
     "PREFIX": "ied-static-control-"
   },
   "files": [
+    "sheet/inject.mjs",
     "sheet/collapse.mjs",
     "sheet/field-bind.mjs",
     "sheet/kit.css",

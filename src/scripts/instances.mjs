@@ -153,13 +153,20 @@ export function isActiveAt(inst, at) {
  * Whether an item is "active" for the purpose of conferring static levels:
  * physical gear counts while **equipped** (a cursed item still curses you even
  * at 0 tracked HP, so we can't use the stricter `isActive` which also requires
- * hp/quantity), while features/buffs count while enabled/active (`isActive`).
+ * hp/quantity), an implant while implanted, and features/buffs while
+ * enabled/active (`isActive`). Gear in a container never counts.
+ *
+ * Read during the actor's base prep, when items may still hold raw data: on
+ * PF1 v12 a worn item's `equipped` is then undefined, not true (the default is
+ * filled in by the item's own later prep), hence `!== false`.
  *
  * @param {Item} item
  * @returns {boolean}
  */
 function sourceActive(item) {
-  if (item.isPhysical) return item.system.equipped === true;
+  if (item.inContainer) return false;
+  if (item.type === "implant") return item.system.implanted === true;
+  if (item.isPhysical) return item.system.equipped !== false;
   return item.isActive;
 }
 
