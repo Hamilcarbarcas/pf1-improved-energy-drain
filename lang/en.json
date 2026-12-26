@@ -63,7 +63,8 @@
   "IED.Result.HouseAfflicted": "Still afflicted ({source}).",
   "IED.Result.Line": "{actor} — {text}",
 
-  "IED.Death.Message": "{actor} has negative levels equal to or exceeding its Hit Dice ({total} ≥ {hd}) and dies.",
+  "IED.Death.Message": "{actor} has negative levels equal to or exceeding its Hit Dice ({total} ≥ {hd}), which is death.",
+  "IED.Death.Button": "Apply Dead",
 
   "IED.Enricher.ApplyText": "Energy Drain: {amount}",
   "IED.Enricher.ApplyTip": "Apply {kind} negative levels: {amount}",

@@ -73,7 +73,7 @@ When [PF1 Roll Requests](https://github.com/) is installed, the save is posted a
 
 ## Death
 
-When a creature's negative levels equal or exceed its Hit Dice, it dies — the module applies the **dead** condition and posts a notice. Removing the levels afterward does not automatically revive it (that's left to the GM).
+When a creature's negative levels equal or exceed its Hit Dice, it dies: a card says so, with an **Apply Dead** button for the GM. The card comes once, until the levels drop below its Hit Dice and reach them again. Removing the levels afterward does not automatically revive it (that's left to the GM).
 
 ## Settings
 
