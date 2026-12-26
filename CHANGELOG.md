@@ -9,6 +9,7 @@
 
 ## Unreleased
 
+- **Death from negative levels asks first** (2026-12-25, untested). The card has an **Apply Dead** button for the GM, once per crossing. Before, taking Dead off a creature put it straight back on the next change.
 - **Alternate rules: a rest in astora-mod's Rest Manager now offers the save** (2026-12-21, untested). A long or bed rest gives each drained character one save, as a rest from the sheet does. A short rest gives none.
 - **Alternate rules: every full rest from the sheet offers the save** (2026-12-21, untested), including one that changed nothing on the sheet, which offered none before.
 - **Static negative levels from gear stop while the gear is in a container, and implants confer them while implanted** (2026-12-21, untested). An implant never counted before.
